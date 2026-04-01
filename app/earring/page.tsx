@@ -13,16 +13,15 @@ import { z } from "zod";
 const earringResultSchema = z.object({
     id: z.string(),
     brinco: z.number(),
-    proprietario: z.string(),
-    fazenda: z.string(),
-    lote: z.string(),
+    proprietario: z.string().optional(),
+    fazenda: z.string().optional(),
+    lote: z.string().nullable().optional(),
     sexo: z.string(),
-    raca: z.string(),
+    raca: z.string().nullable().optional(),
     data_entrada: z.string(),
-    kg_entrada: z.number(),
+    kg_entrada: z.number().nullable().optional(),
     valor_entrada: z.number(),
-    perda_dados: z.string(),
-}).passthrough(); // O passthrough permite que outros campos da API passem sem erro
+}).passthrough();
 
 const earringsResponseSchema = z.object({
     count: z.number(),
@@ -35,20 +34,12 @@ export default function Earring() {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [earringFilters, setEarringFilters] = useState({
-      uf: { label: "Todos", value: "" },
-      city: { label: "Todos", value: "" },
-      timefarm: { label: "Todos", value: "" },
-      representativeData: "",
-      currentPage: 1,
-  });
-
   const { data: earringsData, isLoading: isLoadingEarrings } = useQuery({
-      queryKey: ["earrings", earringFilters, searchTerm, currentPage],
+      queryKey: ["earrings", searchTerm, currentPage],
       queryFn: async () => {
           const rawData = searchTerm
               ? await earringItem(searchTerm)
-              : await earringsFilteringItem(earringFilters.currentPage, earringFilters.uf.value, earringFilters.city.value, earringFilters.representativeData);
+              : await earringsFilteringItem({ page: currentPage });
 
           if (!rawData) {
               return { count: 0, results: [], next: null, previous: null };
@@ -80,7 +71,7 @@ export default function Earring() {
       },
       {
           header: "Raça",
-          accessorKey: "raça"
+          accessorKey: "raca"
       },
       {
           header: "Data de Entrada",
@@ -93,10 +84,6 @@ export default function Earring() {
       {
           header: "Valor de Entrada",
           accessorKey: "valor_entrada"
-      },
-      {
-          header: "Perda de Dados",
-          accessorKey: "perda_dados"
       },
       {
           header: "Ações",
@@ -134,8 +121,8 @@ export default function Earring() {
                 columns={columnsEarring}
                 isLoading={isLoadingEarrings}
                 pages={Math.ceil((earringsData?.count || 0) / 10)}
-                currentPage={earringFilters.currentPage}
-                handleCurrentPage={(page) => setEarringFilters(prev => ({ ...prev, currentPage: page }))}
+                currentPage={currentPage}
+                handleCurrentPage={(page) => setCurrentPage(page)}
             />
         </div>
       </div>

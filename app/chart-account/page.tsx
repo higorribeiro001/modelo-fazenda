@@ -3,7 +3,7 @@
 import { DataTableChartAccount } from "@/components/DataTableChartAccount";
 import { Base } from "@/components/layout";
 import { Button } from "@/components/ui/button";
-import { farmItem, farmsFilteringItem } from "@/services/farms";
+import { chartAccountItem, chartAccountsFilteringItem } from "@/services/chartAccount";
 import { useQuery } from "@tanstack/react-query";
 import { ColumnDef } from "@tanstack/react-table";
 import { BookOpen, Edit } from "lucide-react";
@@ -24,24 +24,16 @@ const chartAccountResponseSchema = z.object({
     results: z.array(chartAccountResultSchema),
 });
 
-export default function Trough() {
+export default function ChartAccount() {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [chartAccountFilters, setChartAccountFilters] = useState({
-      uf: { label: "Todos", value: "" },
-      city: { label: "Todos", value: "" },
-      timefarm: { label: "Todos", value: "" },
-      representativeData: "",
-      currentPage: 1,
-  });
-
   const { data: chartAccountData, isLoading: isLoadingChartAccount } = useQuery({
-      queryKey: ["chartAccount", chartAccountFilters, searchTerm, currentPage],
+      queryKey: ["chartAccount", searchTerm, currentPage],
       queryFn: async () => {
           const rawData = searchTerm
-              ? await farmItem(searchTerm)
-              : await farmsFilteringItem(chartAccountFilters.currentPage, chartAccountFilters.uf.value, chartAccountFilters.city.value, chartAccountFilters.representativeData);
+              ? await chartAccountItem(searchTerm)
+              : await chartAccountsFilteringItem({ page: currentPage });
 
           if (!rawData) {
               return { count: 0, results: [], next: null, previous: null };
@@ -99,8 +91,8 @@ export default function Trough() {
                 columns={columnsChartAccount}
                 isLoading={isLoadingChartAccount}
                 pages={Math.ceil((chartAccountData?.count || 0) / 10)}
-                currentPage={chartAccountFilters.currentPage}
-                handleCurrentPage={(page) => setChartAccountFilters(prev => ({ ...prev, currentPage: page }))}
+                currentPage={currentPage}
+                handleCurrentPage={(page) => setCurrentPage(page)}
             />
         </div>
       </div>

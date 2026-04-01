@@ -35,20 +35,12 @@ export default function Revenue() {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [revenueFilters, setRevenueFilters] = useState({
-      uf: { label: "Todos", value: "" },
-      city: { label: "Todos", value: "" },
-      timefarm: { label: "Todos", value: "" },
-      representativeData: "",
-      currentPage: 1,
-  });
-
   const { data: revenuesData, isLoading: isLoadingRevenues } = useQuery({
-      queryKey: ["revenues", revenueFilters, searchTerm, currentPage],
+      queryKey: ["revenues", searchTerm, currentPage],
       queryFn: async () => {
           const rawData = searchTerm
               ? await revenueItem(searchTerm)
-              : await revenuesFilteringItem(revenueFilters.currentPage, revenueFilters.uf.value, revenueFilters.city.value, revenueFilters.representativeData);
+              : await revenuesFilteringItem({ page: currentPage });
 
           if (!rawData) {
               return { count: 0, results: [], next: null, previous: null };
@@ -134,8 +126,8 @@ export default function Revenue() {
                 columns={columnsRevenue}
                 isLoading={isLoadingRevenues}
                 pages={Math.ceil((revenuesData?.count || 0) / 10)}
-                currentPage={revenueFilters.currentPage}
-                handleCurrentPage={(page) => setRevenueFilters(prev => ({ ...prev, currentPage: page }))}
+                currentPage={currentPage}
+                handleCurrentPage={(page) => setCurrentPage(page)}
             />
         </div>
       </div>

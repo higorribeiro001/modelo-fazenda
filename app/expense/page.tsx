@@ -3,7 +3,7 @@
 import { DataTableExpenses } from "@/components/DataTableExpenses";
 import { Base } from "@/components/layout";
 import { Button } from "@/components/ui/button";
-import { revenueItem, revenuesFilteringItem } from "@/services/revenues";
+import { expenseItem, expensesFilteringItem } from "@/services/expenses";
 import { useQuery } from "@tanstack/react-query";
 import { ColumnDef } from "@tanstack/react-table";
 import { Edit, NotebookPen } from "lucide-react";
@@ -36,20 +36,12 @@ export default function Expense() {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [expenseFilters, setExpenseFilters] = useState({
-      uf: { label: "Todos", value: "" },
-      city: { label: "Todos", value: "" },
-      timefarm: { label: "Todos", value: "" },
-      representativeData: "",
-      currentPage: 1,
-  });
-
   const { data: expensesData, isLoading: isLoadingExpenses } = useQuery({
-      queryKey: ["expenses", expenseFilters, searchTerm, currentPage],
+      queryKey: ["expenses", searchTerm, currentPage],
       queryFn: async () => {
           const rawData = searchTerm
-              ? await revenueItem(searchTerm)
-              : await revenuesFilteringItem(expenseFilters.currentPage, expenseFilters.uf.value, expenseFilters.city.value, expenseFilters.representativeData);
+              ? await expenseItem(searchTerm)
+              : await expensesFilteringItem({ page: currentPage });
 
           if (!rawData) {
               return { count: 0, results: [], next: null, previous: null };
@@ -127,7 +119,7 @@ export default function Expense() {
   };
 
   return (
-    <Base title="DESEPESAS" icon={<NotebookPen size={22} />}>
+    <Base title="DESPESAS" icon={<NotebookPen size={22} />}>
       <div className="flex flex-col justify-start w-full max-w-full py-4 min-h-140 gap-4">
         <div className="flex flex-col p-4 rounded-md shadow-sm w-full bg-background-secondary gap-2">
             <DataTableExpenses<ExpenseResult>
@@ -139,8 +131,8 @@ export default function Expense() {
                 columns={columnsExpense}
                 isLoading={isLoadingExpenses}
                 pages={Math.ceil((expensesData?.count || 0) / 10)}
-                currentPage={expenseFilters.currentPage}
-                handleCurrentPage={(page) => setExpenseFilters(prev => ({ ...prev, currentPage: page }))}
+                currentPage={currentPage}
+                handleCurrentPage={(page) => setCurrentPage(page)}
             />
         </div>
       </div>

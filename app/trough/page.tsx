@@ -3,7 +3,7 @@
 import { DataTableTroughs } from "@/components/DataTableTrough";
 import { Base } from "@/components/layout";
 import { Button } from "@/components/ui/button";
-import { farmItem, farmsFilteringItem } from "@/services/farms";
+import { troughItem, troughsFilteringItem } from "@/services/trough";
 import { useQuery } from "@tanstack/react-query";
 import { ColumnDef } from "@tanstack/react-table";
 import { Edit, Wheat } from "lucide-react";
@@ -27,20 +27,12 @@ export default function Trough() {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [cochoFilters, setCochoFilters] = useState({
-      uf: { label: "Todos", value: "" },
-      city: { label: "Todos", value: "" },
-      timefarm: { label: "Todos", value: "" },
-      representativeData: "",
-      currentPage: 1,
-  });
-
   const { data: cochosData, isLoading: isLoadingTrough } = useQuery({
-      queryKey: ["cocho", cochoFilters, searchTerm, currentPage],
+      queryKey: ["cocho", searchTerm, currentPage],
       queryFn: async () => {
           const rawData = searchTerm
-              ? await farmItem(searchTerm)
-              : await farmsFilteringItem(cochoFilters.currentPage, cochoFilters.uf.value, cochoFilters.city.value, cochoFilters.representativeData);
+              ? await troughItem(searchTerm)
+              : await troughsFilteringItem({ page: currentPage });
 
           if (!rawData) {
               return { count: 0, results: [], next: null, previous: null };
@@ -94,8 +86,8 @@ export default function Trough() {
                 columns={columnsTrough}
                 isLoading={isLoadingTrough}
                 pages={Math.ceil((cochosData?.count || 0) / 10)}
-                currentPage={cochoFilters.currentPage}
-                handleCurrentPage={(page) => setCochoFilters(prev => ({ ...prev, currentPage: page }))}
+                currentPage={currentPage}
+                handleCurrentPage={(page) => setCurrentPage(page)}
             />
         </div>
       </div>

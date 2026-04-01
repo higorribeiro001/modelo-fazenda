@@ -1,87 +1,110 @@
-import axios from 'axios';
-import { getCookie, setCookie } from 'cookies-next';
+import { http } from "./http";
 
-const url = process.env.NEXT_PUBLIC_BACKEND_URL;
+export type EarringPayload = {
+  brinco: number;
+  proprietario?: string | null;
+  fazenda?: string | null;
+  lote?: string | null;
+  sexo: string;
+  raca?: string | null;
+  data_entrada: string;
+  kg_entrada?: number | null;
+  valor_entrada: number;
+};
 
-const configAuth = () => {
-    const token = getCookie('access');
-    return {headers: { 'Accept': 'application/json', 'Authorization': 'Bearer '+token}}
+function normalizeEarringRow(item: EarringInterface): EarringInterface {
+  const raw = item as unknown as {
+    proprietario?: string | { proprietario?: string };
+    fazenda?: string | { fazenda?: string };
+  };
+  return {
+    ...item,
+    proprietario:
+      typeof raw.proprietario === "string"
+        ? raw.proprietario
+        : raw.proprietario?.proprietario ?? "",
+    fazenda:
+      typeof raw.fazenda === "string" ? raw.fazenda : raw.fazenda?.fazenda ?? "",
+  };
+}
+
+function normalizeEarringsPage(data: EarringsInterface): EarringsInterface {
+  return {
+    ...data,
+    results: (data.results || []).map((row) => normalizeEarringRow(row)),
+  };
 }
 
 export async function earrings(page: number) {
-    try {
-        const response: { data: EarringsInterface, status: number } = await axios.get(url+`/brincos/api/v1/?page=${page}`, configAuth());
-        return response.data;
-    } catch(e: unknown) {
-        const error = e as StatusResponse;
-        setCookie('statusMe', error.response.status);
-        window.location.reload();
-    }
+  const response: { data: EarringsInterface; status: number } = await http.get(
+    `/brinco/?page=${page}`
+  );
+  return normalizeEarringsPage(response.data);
 }
 
 export async function earring(id: string) {
-    const response: { data: EarringInterface, status: number } = await axios.get(url+`/brincos/api/v1/${id}/`, configAuth());
-    return response.data;
-}
-
-export async function earringItem(num_pedido: string) {
-    const response: { data: EarringsInterface, status: number } = await axios.get(url+`/brincos/api/v1/itens/${num_pedido}/`, configAuth());
-    return response.data;
-}
-
-export async function earringsFilteringItem(
-  page: number,
-  uf: string,
-  cidade: string,
-  representante: string
-) {
-  const params = new URLSearchParams();
-
-  params.append("page", page.toString());
-
-  if (uf) params.append("uf", uf);
-  if (cidade) params.append("cidade", cidade);
-  if (representante) params.append("representante", representante);
-
-  const response: { data: EarringsInterface, status: number } = await axios.get(
-    `${url}/brincos/api/v1/itens/filtros/faturamento/?${params.toString()}`,
-    configAuth()
+  const response: { data: EarringInterface; status: number } = await http.get(
+    `/brinco/${id}/`
   );
-
-  return response.data;
-}
-
-export async function earringAccordingItem(status_analise: string) {
-    const response: { data: EarringsInterface, status: number } = await axios.get(url+`/brincos/api/v1/itens/filtro/conforme/?status_analise=${status_analise}`, configAuth());
-    return response.data;
-}
-
-export async function uploadPhotoItem(num_pedido: string, formData: FormData) {
-    const response: { data: EarringInterface, status: number } = await axios.post(url+`/brincos/api/v1/itens/${num_pedido}/`, formData, configAuth());
-    return response;
-}
-
-export async function earringApproved(num_pedido: string, id_analise: number, aprovado: boolean) {
-    const response: { data: EarringInterface, status: number } = await axios.patch(url+`/brincos/api/v1/itens/${num_pedido}/`, {id_analise, aprovado}, configAuth());
-    return response;
-}
-
-export async function earringObservation(num_pedido: string, observacao: string) {
-    const response: { data: EarringInterface, status: number } = await axios.post(url+`/brincos/api/v1/itens/observacao/${num_pedido}/`, {observacao}, configAuth());
-    return response;
+  return normalizeEarringRow(response.data);
 }
 
 export async function deleteEarring(id: string) {
-    const response: { data: EarringInterface, status: number } = await axios.delete(url+`/brincos/api/v1/${id}/`, configAuth());
-    return response;
+  const response: { data: EarringInterface; status: number } = await http.delete(
+    `/brinco/${id}/`
+  );
+  return response;
 }
 
-export async function postEarring(formData: FormData) {
-    const response: { data: EarringInterface[], status: number } = await axios.post(url+`/brincos/api/v1/`, formData, configAuth());
-    return response;
+export async function postEarring(payload: EarringPayload) {
+  const response: { data: EarringInterface; status: number } = await http.post(
+    `/brinco/`,
+    payload
+  );
+  return response;
 }
 
-export async function putEarring(id: string, num_pedido: string, cliente: string, fantasia: string, empresa: string, cpf_cnpj: string, telefone: string, email: string, cep: string, endereco: string, bairro: string, city: string, uf: string, inscricao_estadual: string, representante: string, status: string, conforme: boolean, carga: string, data_emissao: string, data_validade: string, previsao_embarque: string, ultima_entrega: string, tipo_venda: string, forma_pagamento: string, endereco_entrega: string, prazo_entrega: string) {
-    const response: { data: EarringsInterface, status: number } = await axios.put(url+`/brincos/api/v1/${id}/`, {num_pedido, cliente, fantasia, empresa, cpf_cnpj, telefone, email, cep, endereco, bairro, city, uf, inscricao_estadual, representante, status, conforme, carga, data_emissao, data_validade, previsao_embarque, ultima_entrega, tipo_venda, forma_pagamento, endereco_entrega, prazo_entrega}, configAuth());
-    return response;
+export async function putEarring(id: string, payload: EarringPayload) {
+  const response: { data: EarringInterface; status: number } = await http.put(
+    `/brinco/${id}/`,
+    payload
+  );
+  return response;
+}
+
+type EarringsFilters = {
+  page?: number;
+  q?: string;
+  brinco?: string;
+  fazenda?: string;
+  proprietario?: string;
+  lote?: string;
+};
+
+export async function earringsFilteringItem(filtersOrPage: EarringsFilters | number) {
+  const filters: EarringsFilters =
+    typeof filtersOrPage === "number" ? { page: filtersOrPage } : filtersOrPage;
+
+  const params = new URLSearchParams();
+  if (filters.page) params.append("page", String(filters.page));
+  if (filters.q) params.append("q", filters.q);
+  if (filters.brinco) params.append("brinco", filters.brinco);
+  if (filters.fazenda) params.append("fazenda", filters.fazenda);
+  if (filters.proprietario) params.append("proprietario", filters.proprietario);
+  if (filters.lote) params.append("lote", filters.lote);
+
+  const response: { data: EarringsInterface; status: number } = await http.get(
+    `/brinco/?${params.toString()}`
+  );
+  return normalizeEarringsPage(response.data);
+}
+
+export async function earringItem(term: string) {
+  return earringsFilteringItem({ page: 1, q: term });
+}
+
+export async function earringsItensFormat() {
+  const response: { data: { label: string | number; value: string | number }[]; status: number } =
+    await http.get("/brinco/itens/format/");
+  return response.data;
 }

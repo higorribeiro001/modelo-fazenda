@@ -28,20 +28,12 @@ export default function Weighing() {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [weighingFilters, setWeighingFilters] = useState({
-      uf: { label: "Todos", value: "" },
-      city: { label: "Todos", value: "" },
-      timefarm: { label: "Todos", value: "" },
-      representativeData: "",
-      currentPage: 1,
-  });
-
   const { data: weighingsData, isLoading: isLoadingWeighings } = useQuery({
-      queryKey: ["weighings", weighingFilters, searchTerm, currentPage],
+      queryKey: ["weighings", searchTerm, currentPage],
       queryFn: async () => {
           const rawData = searchTerm
               ? await weighingItem(searchTerm)
-              : await weighingsFilteringItem(weighingFilters.currentPage, weighingFilters.uf.value, weighingFilters.city.value, weighingFilters.representativeData);
+              : await weighingsFilteringItem({ page: currentPage });
 
           if (!rawData) {
               return { count: 0, results: [], next: null, previous: null };
@@ -99,8 +91,8 @@ export default function Weighing() {
                 columns={columnsWeighing}
                 isLoading={isLoadingWeighings}
                 pages={Math.ceil((weighingsData?.count || 0) / 10)}
-                currentPage={weighingFilters.currentPage}
-                handleCurrentPage={(page) => setWeighingFilters(prev => ({ ...prev, currentPage: page }))}
+                currentPage={currentPage}
+                handleCurrentPage={(page) => setCurrentPage(page)}
             />
         </div>
       </div>

@@ -32,12 +32,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 
-interface SimpleOption {
-    label: string;
-    value: string;
-}
-
-
 interface DataTableFarmsProps<TData> {
     title: string;
     rows: TData[];
@@ -47,14 +41,6 @@ interface DataTableFarmsProps<TData> {
     currentPage: number;
     handleCurrentPage: (page: number) => void;
     handleSearch: (e: React.ChangeEvent<HTMLInputElement>) => void;
-
-
-    monthFilter?: boolean;
-    valueMonthFilter?: string;
-    funcMonthFilter?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
-
-    timeOrder?: SimpleOption;
-    setTimeOrder?: (val: SimpleOption) => void;
 }
 
 const farmSchema = z.object({
@@ -127,27 +113,6 @@ export const DataTableFarms = <TData,>({
                         />
                     </div>
 
-                    {/* {monthFilter && (
-                        <select
-                            className="flex h-10 w-40 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                            value={valueMonthFilter}
-                            onChange={(e) => funcMonthFilter?.(e)}
-                        >
-                            <option value="">Selecione o Mês</option>
-                            <option value="1">Janeiro</option>
-                            <option value="2">Fevereiro</option>
-                            <option value="3">Março</option>
-                            <option value="4">Abril</option>
-                            <option value="5">Maio</option>
-                            <option value="6">Junho</option>
-                            <option value="7">Julho</option>
-                            <option value="8">Agosto</option>
-                            <option value="9">Setembro</option>
-                            <option value="10">Outubro</option>
-                            <option value="11">Novembro</option>
-                            <option value="12">Dezembro</option>
-                        </select>
-                    )} */}
                     <Sheet>
                         <SheetTrigger className="bg-primary text-background-secondary rounded px-4 shadow hover:bg-blue-500 cursor-pointer uppercase">Cadastrar</SheetTrigger>
                         <SheetContent>

@@ -11,6 +11,7 @@ import { TagIcon, ChartNoAxesCombined, Warehouse, SquareArrowRightExit, Users, W
 import Farm from "./../public/images/fazenda.jpg"
 import Image from "next/image"
 import { usePathname, useRouter } from "next/navigation"
+import { logout } from "@/services/auth"
 
 export function AppSidebar({ option, setOption } : { option: number, setOption: (value: number) => void }) {
     const optionsMenu = [
@@ -37,6 +38,12 @@ export function AppSidebar({ option, setOption } : { option: number, setOption: 
             name: "Brincos",
             icon: <TagIcon size={16} />,
             route: '/earring'
+        },
+        {
+            id: 10,
+            name: "Baixa de brincos",
+            icon: <TagIcon size={16} />,
+            route: '/earring-writeoff'
         },
         {
             id: 4,
@@ -83,6 +90,11 @@ export function AppSidebar({ option, setOption } : { option: number, setOption: 
         setOption(id);
         route.replace(value);
     }
+
+    const handleLogout = () => {
+        logout();
+        route.replace("/");
+    }
     
     return (
         <Sidebar className="bg-background [&>div]:bg-background text-primary">
@@ -96,7 +108,7 @@ export function AppSidebar({ option, setOption } : { option: number, setOption: 
                 ))}
             </SidebarContent>
             <SidebarFooter>
-                <SidebarMenuButton className="flex items-center gap-2 px-5 py-2 my-1 hover:bg-accent">
+                <SidebarMenuButton className="flex items-center gap-2 px-5 py-2 my-1 hover:bg-accent" onClick={handleLogout}>
                     <SquareArrowRightExit />
                     Sair
                 </SidebarMenuButton>
