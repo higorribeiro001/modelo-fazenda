@@ -32,6 +32,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "../ui/select";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { postEarring } from "@/services/earrings";
+import { farmsItensFormat } from "@/services/farms";
+import { ownersItensFormat } from "@/services/owner";
 import {
   Popover,
   PopoverContent,
@@ -40,12 +44,6 @@ import {
 import { format } from "date-fns";
 import { ChevronDownIcon } from "lucide-react"
 import { Calendar } from "@/components/ui/calendar"
-
-interface SimpleOption {
-    label: string;
-    value: string;
-}
-
 
 interface DataTableEarringsProps<TData> {
     title: string;
@@ -56,29 +54,21 @@ interface DataTableEarringsProps<TData> {
     currentPage: number;
     handleCurrentPage: (page: number) => void;
     handleSearch: (e: React.ChangeEvent<HTMLInputElement>) => void;
-
-
-    monthFilter?: boolean;
-    valueMonthFilter?: string;
-    funcMonthFilter?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
-
-    timeOrder?: SimpleOption;
-    setTimeOrder?: (val: SimpleOption) => void;
 }
 
 const earringSchema = z.object({
-    id: z.string().nullable(),
-    brinco: z.number(),
-    proprietario: z.string(),
-    fazenda: z.string(),
-    lote: z.string().min(1, "O nome da fazenda é obrigatório"),
-    sexo: z.string().min(1, "O nome da fazenda é obrigatório"),
-    raca: z.string().min(1, "O nome da fazenda é obrigatório"),
+    brinco: z.number().positive("Informe o número do brinco"),
+    proprietario: z.string().optional(),
+    fazenda: z.string().optional(),
+    lote: z.string().optional(),
+    sexo: z.string().min(1, "Selecione o sexo"),
+    raca: z.string().optional(),
     data_entrada: z.date(),
-    kg_entrada: z.number(),
+    kg_entrada: z.number().optional(),
     valor_entrada: z.number(),
-    perda_dados: z.string().min(1, "O nome da fazenda é obrigatório"),
-}).passthrough(); // O passthrough permite que outros campos da API passem sem erro
+});
+
+type EarringFormValues = z.infer<typeof earringSchema>;
 
 const sexes = [
     {
@@ -91,6 +81,8 @@ const sexes = [
     }
 ]
 
+const NONE = "__none__";
+
 export const DataTableEarrings = <TData,>({
     rows,
     columns,
@@ -100,6 +92,16 @@ export const DataTableEarrings = <TData,>({
     handleCurrentPage,
     handleSearch,
 }: DataTableEarringsProps<TData>) => {
+    const queryClient = useQueryClient();
+    const { data: farmOptions = [] } = useQuery({
+        queryKey: ["farms-format"],
+        queryFn: farmsItensFormat,
+    });
+    const { data: ownerOptions = [] } = useQuery({
+        queryKey: ["owners-format"],
+        queryFn: ownersItensFormat,
+    });
+
     // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
         data: rows,
@@ -116,10 +118,9 @@ export const DataTableEarrings = <TData,>({
         return diffDays > 30;
     };
 
-    const form = useForm<z.infer<typeof earringSchema>>({
+    const form = useForm<EarringFormValues>({
         resolver: zodResolver(earringSchema),
         defaultValues: {
-            id: null,
             brinco: 0,
             proprietario: "",
             fazenda: "",
@@ -127,27 +128,43 @@ export const DataTableEarrings = <TData,>({
             sexo: "",
             raca: "",
             data_entrada: new Date(),
-            kg_entrada: 0,
+            kg_entrada: undefined,
             valor_entrada: 0,
-            perda_dados: ""
         },
     });
 
-    function onSubmit(data: z.infer<typeof earringSchema>) {
-        toast("Você enviou os seguintes valores:", {
-        description: (
-            <pre className="mt-2 w-[320px] overflow-x-auto rounded-md bg-code p-4 text-code-foreground">
-            <code>{JSON.stringify(data, null, 2)}</code>
-            </pre>
-        ),
-        position: "bottom-right",
-        classNames: {
-            content: "flex flex-col gap-2",
-        },
-        style: {
-            "--border-radius": "calc(var(--radius)  + 4px)",
-        } as React.CSSProperties,
-        })
+    async function onSubmit(data: EarringFormValues) {
+        try {
+            await postEarring({
+                brinco: data.brinco,
+                sexo: data.sexo,
+                data_entrada: format(data.data_entrada, "yyyy-MM-dd"),
+                valor_entrada: data.valor_entrada,
+                lote: data.lote?.trim() || null,
+                raca: data.raca?.trim() || null,
+                kg_entrada:
+                    data.kg_entrada !== undefined && !Number.isNaN(data.kg_entrada)
+                        ? data.kg_entrada
+                        : null,
+                fazenda: data.fazenda?.trim() || null,
+                proprietario: data.proprietario?.trim() || null,
+            });
+            toast.success("Brinco cadastrado.");
+            form.reset({
+                brinco: 0,
+                proprietario: "",
+                fazenda: "",
+                lote: "",
+                sexo: "",
+                raca: "",
+                data_entrada: new Date(),
+                kg_entrada: undefined,
+                valor_entrada: 0,
+            });
+            await queryClient.invalidateQueries({ queryKey: ["earrings"] });
+        } catch {
+            toast.error("Não foi possível cadastrar o brinco.");
+        }
     }
 
     return (
@@ -163,27 +180,6 @@ export const DataTableEarrings = <TData,>({
                         />
                     </div>
 
-                    {/* {monthFilter && (
-                        <select
-                            className="flex h-10 w-40 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                            value={valueMonthFilter}
-                            onChange={(e) => funcMonthFilter?.(e)}
-                        >
-                            <option value="">Selecione o Mês</option>
-                            <option value="1">Janeiro</option>
-                            <option value="2">Fevereiro</option>
-                            <option value="3">Março</option>
-                            <option value="4">Abril</option>
-                            <option value="5">Maio</option>
-                            <option value="6">Junho</option>
-                            <option value="7">Julho</option>
-                            <option value="8">Agosto</option>
-                            <option value="9">Setembro</option>
-                            <option value="10">Outubro</option>
-                            <option value="11">Novembro</option>
-                            <option value="12">Dezembro</option>
-                        </select>
-                    )} */}
                     <Sheet>
                         <SheetTrigger className="bg-primary text-background-secondary rounded px-4 shadow hover:bg-blue-500 cursor-pointer uppercase">Cadastrar</SheetTrigger>
                         <SheetContent className="h-full overflow-y-auto">
@@ -200,12 +196,16 @@ export const DataTableEarrings = <TData,>({
                                                         N° do brinco
                                                     </FieldLabel>
                                                     <Input
-                                                        {...field}
                                                         id="form-rhf-demo-brinco"
-                                                        value={field.value ?? ""}
+                                                        type="number"
                                                         aria-invalid={fieldState.invalid}
                                                         placeholder="Digite o número do brinco..."
                                                         autoComplete="off"
+                                                        value={field.value || ""}
+                                                        onChange={(e) => {
+                                                            const v = e.target.value;
+                                                            field.onChange(v === "" ? 0 : Number(v));
+                                                        }}
                                                     />
                                                     {fieldState.invalid && (
                                                         <FieldError errors={[fieldState.error]} />
@@ -223,24 +223,29 @@ export const DataTableEarrings = <TData,>({
                                                     </FieldLabel>
                                                     <Select
                                                         name={field.name}
-                                                        value={field.value}
-                                                        onValueChange={field.onChange}
+                                                        value={field.value && field.value !== "" ? field.value : NONE}
+                                                        onValueChange={(v) =>
+                                                            field.onChange(v === NONE ? "" : v)
+                                                        }
                                                     >
                                                         <SelectTrigger
-                                                            id="form-rhf-select-language"
+                                                            id="form-rhf-owner"
                                                             aria-invalid={fieldState.invalid}
                                                             className="min-w-[120px]"
                                                         >
-                                                            <SelectValue placeholder="Select" />
+                                                            <SelectValue placeholder="Proprietário (opcional)" />
                                                         </SelectTrigger>
                                                         <SelectContent position="item-aligned">
-                                                            <SelectItem value="auto">Auto</SelectItem>
+                                                            <SelectItem value={NONE}>Nenhum</SelectItem>
                                                         <SelectSeparator />
-                                                            {/* {spokenLanguages.map((language) => (
-                                                                <SelectItem key={language.value} value={language.value}>
-                                                                {language.label}
+                                                            {ownerOptions.map((opt) => (
+                                                                <SelectItem
+                                                                    key={String(opt.value)}
+                                                                    value={String(opt.value)}
+                                                                >
+                                                                    {String(opt.label)}
                                                                 </SelectItem>
-                                                            ))} */}
+                                                            ))}
                                                         </SelectContent>
                                                     </Select>
                                                     {fieldState.invalid && (
@@ -259,24 +264,29 @@ export const DataTableEarrings = <TData,>({
                                                     </FieldLabel>
                                                     <Select
                                                         name={field.name}
-                                                        value={field.value}
-                                                        onValueChange={field.onChange}
+                                                        value={field.value && field.value !== "" ? field.value : NONE}
+                                                        onValueChange={(v) =>
+                                                            field.onChange(v === NONE ? "" : v)
+                                                        }
                                                     >
                                                         <SelectTrigger
-                                                            id="form-rhf-select-language"
+                                                            id="form-rhf-farm"
                                                             aria-invalid={fieldState.invalid}
                                                             className="min-w-[120px]"
                                                         >
-                                                            <SelectValue placeholder="Select" />
+                                                            <SelectValue placeholder="Fazenda (opcional)" />
                                                         </SelectTrigger>
                                                         <SelectContent position="item-aligned">
-                                                            <SelectItem value="auto">Auto</SelectItem>
+                                                            <SelectItem value={NONE}>Nenhuma</SelectItem>
                                                         <SelectSeparator />
-                                                            {/* {spokenLanguages.map((language) => (
-                                                                <SelectItem key={language.value} value={language.value}>
-                                                                {language.label}
+                                                            {farmOptions.map((opt) => (
+                                                                <SelectItem
+                                                                    key={String(opt.value)}
+                                                                    value={String(opt.value)}
+                                                                >
+                                                                    {String(opt.label)}
                                                                 </SelectItem>
-                                                            ))} */}
+                                                            ))}
                                                         </SelectContent>
                                                     </Select>
                                                     {fieldState.invalid && (
@@ -404,12 +414,17 @@ export const DataTableEarrings = <TData,>({
                                                         Peso de entrada (Kg)
                                                     </FieldLabel>
                                                     <Input
-                                                        {...field}
-                                                        id="form-rhf-demo-brinco"
-                                                        value={field.value ?? ""}
+                                                        id="form-rhf-kg"
+                                                        type="number"
+                                                        step="0.01"
                                                         aria-invalid={fieldState.invalid}
-                                                        placeholder="Digite o número do brinco..."
+                                                        placeholder="Opcional"
                                                         autoComplete="off"
+                                                        value={field.value ?? ""}
+                                                        onChange={(e) => {
+                                                            const v = e.target.value;
+                                                            field.onChange(v === "" ? undefined : Number(v));
+                                                        }}
                                                     />
                                                     {fieldState.invalid && (
                                                         <FieldError errors={[fieldState.error]} />
@@ -426,12 +441,17 @@ export const DataTableEarrings = <TData,>({
                                                         Valor de entrada (R$)
                                                     </FieldLabel>
                                                     <Input
-                                                        {...field}
-                                                        id="form-rhf-demo-brinco"
-                                                        value={field.value ?? ""}
+                                                        id="form-rhf-valor"
+                                                        type="number"
+                                                        step="0.01"
                                                         aria-invalid={fieldState.invalid}
-                                                        placeholder="Digite o número do brinco..."
+                                                        placeholder="0,00"
                                                         autoComplete="off"
+                                                        value={field.value ?? ""}
+                                                        onChange={(e) => {
+                                                            const v = e.target.value;
+                                                            field.onChange(v === "" ? 0 : Number(v));
+                                                        }}
                                                     />
                                                     {fieldState.invalid && (
                                                         <FieldError errors={[fieldState.error]} />
