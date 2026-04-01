@@ -22,14 +22,28 @@ interface OwnerResult {
 interface EarringResult {
     id: string;
     brinco: number;
-    proprietario: string;
-    fazenda: string;
-    lote: string;
+    proprietario?: string;
+    fazenda?: string;
+    lote?: string | null;
     sexo: string;
-    raca: string;
+    raca?: string | null;
     data_entrada: string;
-    kg_entrada: number;
+    kg_entrada?: number | null;
     valor_entrada: number;
+    data_criacao?: string;
+    data_edicao?: string;
+}
+
+interface EarringWriteoffResult {
+    id: string;
+    brinco: number;
+    data: string;
+    fazenda?: string;
+    lote?: string | null;
+    motivo_baixa?: string | null;
+    descricao?: string | null;
+    kg_saida?: number | null;
+    valor_saida?: number | null;
     data_criacao?: string;
     data_edicao?: string;
 }
@@ -117,9 +131,18 @@ type FarmInterface = FarmResult
 
 type EarringInterface = EarringResult
 
+type EarringWriteoffInterface = EarringWriteoffResult
+
 interface EarringsInterface {
     next: string;
     results: EarringInterface[];
+    previous: string;
+    count: number;
+}
+
+interface EarringWriteoffsInterface {
+    next: string;
+    results: EarringWriteoffInterface[];
     previous: string;
     count: number;
 }
@@ -140,7 +163,7 @@ interface TroughsInterface {
 
 interface TroughsInspectionInterface {
     next: string;
-    results: TroughInterface[];
+    results: TroughInspectionInterface[];
     previous: string;
     count: number;
 }
