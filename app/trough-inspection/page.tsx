@@ -3,7 +3,10 @@
 import { DataTableTroughInspection } from "@/components/DataTableTroughInspection";
 import { Base } from "@/components/layout";
 import { Button } from "@/components/ui/button";
-import { earringItem, earringsFilteringItem } from "@/services/earrings";
+import {
+  troughInspectionItem,
+  troughInspectionsFilteringItem,
+} from "@/services/troughInspection";
 import { useQuery } from "@tanstack/react-query";
 import { ColumnDef } from "@tanstack/react-table";
 import { ClipboardCheck, Edit } from "lucide-react";
@@ -32,20 +35,12 @@ export default function TroughInspection() {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [inspectionFilters, setInspectionFilters] = useState({
-      uf: { label: "Todos", value: "" },
-      city: { label: "Todos", value: "" },
-      timefarm: { label: "Todos", value: "" },
-      representativeData: "",
-      currentPage: 1,
-  });
-
   const { data: inspectionsData, isLoading: isLoadingInspections } = useQuery({
-      queryKey: ["troughInspection", inspectionFilters, searchTerm, currentPage],
+      queryKey: ["troughInspection", searchTerm, currentPage],
       queryFn: async () => {
           const rawData = searchTerm
-              ? await earringItem(searchTerm)
-              : await earringsFilteringItem(inspectionFilters.currentPage, inspectionFilters.uf.value, inspectionFilters.city.value, inspectionFilters.representativeData);
+              ? await troughInspectionItem(searchTerm)
+              : await troughInspectionsFilteringItem({ page: currentPage });
 
           if (!rawData) {
               return { count: 0, results: [], next: null, previous: null };
@@ -111,8 +106,8 @@ export default function TroughInspection() {
                 columns={columnsInspection}
                 isLoading={isLoadingInspections}
                 pages={Math.ceil((inspectionsData?.count || 0) / 10)}
-                currentPage={inspectionFilters.currentPage}
-                handleCurrentPage={(page) => setInspectionFilters(prev => ({ ...prev, currentPage: page }))}
+                currentPage={currentPage}
+                handleCurrentPage={(page) => setCurrentPage(page)}
             />
         </div>
       </div>
