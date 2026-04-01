@@ -1,87 +1,140 @@
-import axios from 'axios';
-import { getCookie, setCookie } from 'cookies-next';
+import { http } from "./http";
 
-const url = process.env.NEXT_PUBLIC_BACKEND_URL;
-
-const configAuth = () => {
-    const token = getCookie('access');
-    return {headers: { 'Accept': 'application/json', 'Authorization': 'Bearer '+token}}
-}
+// ==========================
+// ✅ FUNÇÕES ATIVAS (CORRETAS)
+// ==========================
 
 export async function expenses(page: number) {
-    try {
-        const response: { data: ExpensesInterface, status: number } = await axios.get(url+`/desepesas/api/v1/?page=${page}`, configAuth());
-        return response.data;
-    } catch(e: unknown) {
-        const error = e as StatusResponse;
-        setCookie('statusMe', error.response.status);
-        window.location.reload();
-    }
+  const response: { data: ExpensesInterface; status: number } = await http.get(
+    `/despesas/?page=${page}`
+  );
+  return {
+    ...response.data,
+    results: (response.data.results || []).map((item) => {
+      const raw = item as unknown as {
+        fazenda?: string | { fazenda?: string };
+        conta?: string | { descricao?: string };
+      };
+      return {
+        ...item,
+        fazenda:
+          typeof raw.fazenda === "string" ? raw.fazenda : raw.fazenda?.fazenda ?? "",
+        conta: typeof raw.conta === "string" ? raw.conta : raw.conta?.descricao ?? "",
+      };
+    }),
+  };
 }
 
 export async function expense(id: string) {
-    const response: { data: ExpenseInterface, status: number } = await axios.get(url+`/desepesas/api/v1/${id}/`, configAuth());
-    return response.data;
-}
-
-export async function expenseItem(num_pedido: string) {
-    const response: { data: ExpensesInterface, status: number } = await axios.get(url+`/desepesas/api/v1/itens/${num_pedido}/`, configAuth());
-    return response.data;
-}
-
-export async function expensesFilteringItem(
-  page: number,
-  uf: string,
-  cidade: string,
-  representante: string
-) {
-  const params = new URLSearchParams();
-
-  params.append("page", page.toString());
-
-  if (uf) params.append("uf", uf);
-  if (cidade) params.append("cidade", cidade);
-  if (representante) params.append("representante", representante);
-
-  const response: { data: ExpensesInterface, status: number } = await axios.get(
-    `${url}/desepesas/api/v1/itens/filtros/faturamento/?${params.toString()}`,
-    configAuth()
+  const response: { data: ExpenseInterface; status: number } = await http.get(
+    `/despesas/${id}/`
   );
-
   return response.data;
 }
 
-export async function expenseAccordingItem(status_analise: string) {
-    const response: { data: ExpensesInterface, status: number } = await axios.get(url+`/desepesas/api/v1/itens/filtro/conforme/?status_analise=${status_analise}`, configAuth());
-    return response.data;
-}
-
-export async function uploadPhotoItem(num_pedido: string, formData: FormData) {
-    const response: { data: ExpenseInterface, status: number } = await axios.post(url+`/desepesas/api/v1/itens/${num_pedido}/`, formData, configAuth());
-    return response;
-}
-
-export async function expenseApproved(num_pedido: string, id_analise: number, aprovado: boolean) {
-    const response: { data: ExpenseInterface, status: number } = await axios.patch(url+`/desepesas/api/v1/itens/${num_pedido}/`, {id_analise, aprovado}, configAuth());
-    return response;
-}
-
-export async function expenseObservation(num_pedido: string, observacao: string) {
-    const response: { data: ExpenseInterface, status: number } = await axios.post(url+`/desepesas/api/v1/itens/observacao/${num_pedido}/`, {observacao}, configAuth());
-    return response;
-}
-
 export async function deleteExpense(id: string) {
-    const response: { data: ExpenseInterface, status: number } = await axios.delete(url+`/desepesas/api/v1/${id}/`, configAuth());
-    return response;
+  const response: { data: ExpenseInterface; status: number } = await http.delete(
+    `/despesas/${id}/`
+  );
+  return response;
 }
 
-export async function postExpense(formData: FormData) {
-    const response: { data: ExpenseInterface[], status: number } = await axios.post(url+`/desepesas/api/v1/`, formData, configAuth());
-    return response;
+export async function postExpense(payload: {
+  data_registro: string;
+  fazenda: string;
+  conta: string;
+  nota_fiscal: string;
+  descricao: string;
+  observacao: string;
+  numero_boleto: string;
+  data_vencimento: string;
+  data_pagamento: string;
+  valor_total: number;
+  valor_pago: number;
+}) {
+  const response: { data: ExpenseInterface[]; status: number } = await http.post(
+    `/despesas/`,
+    payload
+  );
+  return response;
 }
 
-export async function putExpense(id: string, num_pedido: string, cliente: string, fantasia: string, empresa: string, cpf_cnpj: string, telefone: string, email: string, cep: string, endereco: string, bairro: string, city: string, uf: string, inscricao_estadual: string, representante: string, status: string, conforme: boolean, carga: string, data_emissao: string, data_validade: string, previsao_embarque: string, ultima_entrega: string, tipo_venda: string, forma_pagamento: string, endereco_entrega: string, prazo_entrega: string) {
-    const response: { data: ExpensesInterface, status: number } = await axios.put(url+`/desepesas/api/v1/${id}/`, {num_pedido, cliente, fantasia, empresa, cpf_cnpj, telefone, email, cep, endereco, bairro, city, uf, inscricao_estadual, representante, status, conforme, carga, data_emissao, data_validade, previsao_embarque, ultima_entrega, tipo_venda, forma_pagamento, endereco_entrega, prazo_entrega}, configAuth());
-    return response;
+export async function putExpense(
+  id: string,
+  payload: {
+    data_registro: string;
+    fazenda: string;
+    conta: string;
+    nota_fiscal: string;
+    descricao: string;
+    observacao: string;
+    numero_boleto: string;
+    data_vencimento: string;
+    data_pagamento: string;
+    valor_total: number;
+    valor_pago: number;
+  }
+) {
+  const response: { data: ExpensesInterface; status: number } = await http.put(
+    `/despesas/${id}/`,
+    payload
+  );
+  return response;
 }
+
+// ==========================
+// Compatibilidade com telas (back não tem filtros/busca custom)
+// ==========================
+
+export async function expensesFilteringItem(
+  filtersOrPage:
+    | { page?: number; q?: string; descricao?: string; fazenda?: string; conta?: string; nota_fiscal?: string }
+    | number
+) {
+  const filters =
+    typeof filtersOrPage === "number" ? { page: filtersOrPage } : filtersOrPage;
+  const params = new URLSearchParams();
+  if (filters.page) params.append("page", String(filters.page));
+  if (filters.q) params.append("q", filters.q);
+  if (filters.descricao) params.append("descricao", filters.descricao);
+  if (filters.fazenda) params.append("fazenda", filters.fazenda);
+  if (filters.conta) params.append("conta", filters.conta);
+  if (filters.nota_fiscal) params.append("nota_fiscal", filters.nota_fiscal);
+  const response: { data: ExpensesInterface; status: number } = await http.get(
+    `/despesas/?${params.toString()}`
+  );
+  return {
+    ...response.data,
+    results: (response.data.results || []).map((item) => {
+      const raw = item as unknown as {
+        fazenda?: string | { fazenda?: string };
+        conta?: string | { descricao?: string };
+      };
+      return {
+        ...item,
+        fazenda:
+          typeof raw.fazenda === "string" ? raw.fazenda : raw.fazenda?.fazenda ?? "",
+        conta: typeof raw.conta === "string" ? raw.conta : raw.conta?.descricao ?? "",
+      };
+    }),
+  };
+}
+
+export async function expenseItem(term: string) {
+  return expensesFilteringItem({ page: 1, q: term });
+}
+
+export async function expensesItensFormat() {
+  const response: { data: { label: string; value: string | number }[]; status: number } =
+    await http.get("/despesas/itens/format/");
+  return response.data;
+}
+
+// ==========================
+// ⚠️ FUNÇÕES ANTIGAS (NÃO EXISTEM NO BACK)
+// ==========================
+
+// export async function expenseAccordingItem(...) { ... }
+// export async function uploadPhotoItem(...) { ... }
+// export async function expenseApproved(...) { ... }
+// export async function expenseObservation(...) { ... }
